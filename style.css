@@ -42,13 +42,7 @@ header p {
   flex: 1;
 }
 
-.header-controls {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.header-controls .layer-toggle + .layer-toggle {
+.layer-toggle + .layer-toggle {
   padding-left: 12px;
   border-left: 1px solid #3a3530;
 }
