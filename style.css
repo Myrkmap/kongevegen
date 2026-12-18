@@ -42,6 +42,17 @@ header p {
   flex: 1;
 }
 
+.header-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.header-controls .layer-toggle + .layer-toggle {
+  padding-left: 12px;
+  border-left: 1px solid #3a3530;
+}
+
 .layer-toggle {
   display: flex;
   gap: 6px;
@@ -164,6 +175,14 @@ header p {
   height: 4px;
   border-radius: 2px;
   flex-shrink: 0;
+}
+
+.legend-line-dashed {
+  background: repeating-linear-gradient(
+    90deg,
+    #999999 0px, #999999 6px,
+    transparent 6px, transparent 10px
+  );
 }
 
 .legend-label {

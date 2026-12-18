@@ -15,26 +15,57 @@
     <div class="header-text">
       <h1>Kartlegging av Kongevegen</h1>
     </div>
-    <div class="layer-toggle">
-      <button class="layer-btn active" id="btn-topo" onclick="setBasemap('topo')">Topo</button>
-      <button class="layer-btn" id="btn-flyfoto" onclick="setBasemap('flyfoto')">Flyfoto</button>
+    <div class="header-controls">
+      <div class="layer-toggle">
+        <button class="layer-btn active" id="btn-topo" onclick="setBasemap('topo')">Topo</button>
+        <button class="layer-btn" id="btn-flyfoto" onclick="setBasemap('flyfoto')">Flyfoto</button>
+      </div>
+      <div class="layer-toggle">
+        <button class="layer-btn active" id="btn-vegtype" onclick="setView('vegtype')">Vegtype</button>
+        <button class="layer-btn" id="btn-kjelde" onclick="setView('kjelde')">Kjelde</button>
+      </div>
     </div>
   </header>
 
   <div id="map">
-    <div id="legend">
-      <div class="legend-item">
-        <span class="legend-line" style="background:#e01010;"></span>
-        <span class="legend-label">Ordinær veg</span>
-      </div>
-      <div class="legend-item">
-        <span class="legend-line" style="background:#1060e0;"></span>
-        <span class="legend-label">Reserveveg</span>
-      </div>
-    </div>
+    <div id="legend"></div>
   </div>
 
   <script>
+    // ── Kilde fargeskala (CARTOColors Safe, CVD-trygg) ────────
+    const KILDE_COLOR = ['match', ['get', 'kilde'],
+      'person',                                                        '#CC6677',
+      ['kartlagt i terreng', 'Strava'],                               '#44AA99',
+      'lidar',                                                         '#88CCEE',
+      ['flyfoto', 'bilde'],                                           '#DDCC77',
+      ['utskiftningskart', 'Målebrev',
+       'Captain J.H. Reichborn', 'Kulturmiljøplanen 2022-2032'],     '#117733',
+      ['Skriftleg kilde', 'ut.no'],                                   '#AA4499',
+      '#999999'
+    ];
+
+    const KILDE_DASHED_FILTER = [
+      'match', ['get', 'kilde'],
+      ['Truleg trasee/ingen kjelder', 'Usikker'], true, false
+    ];
+
+    // ── Tegnforklaringar ──────────────────────────────────────
+    const VEGTYPE_LEGEND = `
+      <div class="legend-item"><span class="legend-line" style="background:#e01010;"></span><span class="legend-label">Ordinær veg</span></div>
+      <div class="legend-item"><span class="legend-line" style="background:#1060e0;"></span><span class="legend-label">Reserveveg</span></div>`;
+
+    const KILDE_LEGEND = `
+      <div class="legend-item"><span class="legend-line" style="background:#CC6677;"></span><span class="legend-label">Person (lokalkunnskap)</span></div>
+      <div class="legend-item"><span class="legend-line" style="background:#44AA99;"></span><span class="legend-label">Kartlagt i terreng</span></div>
+      <div class="legend-item"><span class="legend-line" style="background:#88CCEE;"></span><span class="legend-label">Lidar</span></div>
+      <div class="legend-item"><span class="legend-line" style="background:#DDCC77;"></span><span class="legend-label">Flyfoto</span></div>
+      <div class="legend-item"><span class="legend-line" style="background:#117733;"></span><span class="legend-label">Historiske kart</span></div>
+      <div class="legend-item"><span class="legend-line" style="background:#AA4499;"></span><span class="legend-label">Andre kjelder</span></div>
+      <div class="legend-item"><span class="legend-line legend-line-dashed"></span><span class="legend-label">Truleg trasee/ingen kjelder</span></div>
+      <div class="legend-item"><span class="legend-line" style="background:#999999;"></span><span class="legend-label">Ikkje innlagt kjelde endå</span></div>`;
+
+    document.getElementById('legend').innerHTML = VEGTYPE_LEGEND;
+
     const BASEMAPS = {
       topo: {
         tiles: ['https://cache.kartverket.no/v1/wmts/1.0.0/topograatone/default/webmercator/{z}/{y}/{x}.png'],
@@ -79,6 +110,8 @@
         promoteId: 'fid'
       });
 
+      const lineWidth = ['interpolate', ['linear'], ['zoom'], 8, 2, 12, 4, 16, 6];
+
       map.addLayer({
         id: 'kongevegen-shadow',
         type: 'line',
@@ -87,17 +120,14 @@
         paint: { 'line-color': '#000000', 'line-width': 7, 'line-opacity': 0.25, 'line-blur': 3 }
       });
 
+      // ── Vegtype-lag ───────────────────────────────────────
       map.addLayer({
         id: 'kongevegen-line',
         type: 'line',
         source: 'kongevegen',
         filter: ['!=', ['get', 'Reserveveg'], true],
         layout: { 'line-join': 'round', 'line-cap': 'round' },
-        paint: {
-          'line-color': '#e01010',
-          'line-width': ['interpolate', ['linear'], ['zoom'], 8, 2, 12, 4, 16, 6],
-          'line-opacity': 0.9
-        }
+        paint: { 'line-color': '#e01010', 'line-width': lineWidth, 'line-opacity': 0.9 }
       });
 
       map.addLayer({
@@ -106,11 +136,26 @@
         source: 'kongevegen',
         filter: ['==', ['get', 'Reserveveg'], true],
         layout: { 'line-join': 'round', 'line-cap': 'round' },
-        paint: {
-          'line-color': '#1060e0',
-          'line-width': ['interpolate', ['linear'], ['zoom'], 8, 2, 12, 4, 16, 6],
-          'line-opacity': 0.9
-        }
+        paint: { 'line-color': '#1060e0', 'line-width': lineWidth, 'line-opacity': 0.9 }
+      });
+
+      // ── Kjelde-lag ────────────────────────────────────────
+      map.addLayer({
+        id: 'kongevegen-kilde-solid',
+        type: 'line',
+        source: 'kongevegen',
+        filter: ['!', KILDE_DASHED_FILTER],
+        layout: { 'line-join': 'round', 'line-cap': 'round', 'visibility': 'none' },
+        paint: { 'line-color': KILDE_COLOR, 'line-width': lineWidth, 'line-opacity': 0.9 }
+      });
+
+      map.addLayer({
+        id: 'kongevegen-kilde-dashed',
+        type: 'line',
+        source: 'kongevegen',
+        filter: KILDE_DASHED_FILTER,
+        layout: { 'line-join': 'round', 'line-cap': 'round', 'visibility': 'none' },
+        paint: { 'line-color': '#999999', 'line-width': lineWidth, 'line-opacity': 0.9, 'line-dasharray': [3, 3] }
       });
 
       map.addLayer({
@@ -130,7 +175,7 @@
     const popup = new maplibregl.Popup({ closeButton: true, closeOnClick: false, maxWidth: '280px' });
     let hoveredId = null;
 
-    const LINE_LAYERS = ['kongevegen-line', 'kongevegen-reserveveg'];
+    const LINE_LAYERS = ['kongevegen-line', 'kongevegen-reserveveg', 'kongevegen-kilde-solid', 'kongevegen-kilde-dashed'];
 
     LINE_LAYERS.forEach(layer => {
       map.on('mousemove', layer, (e) => {
@@ -179,8 +224,24 @@
     // ── Basemap toggle ───────────────────────────────────────
     function setBasemap(name) {
       map.getSource('basemap').setTiles(BASEMAPS[name].tiles);
-      document.querySelectorAll('.layer-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('#btn-topo, #btn-flyfoto').forEach(b => b.classList.remove('active'));
       document.getElementById('btn-' + name).classList.add('active');
+    }
+
+    // ── Visning-toggle ───────────────────────────────────────
+    let currentView = 'vegtype';
+
+    function setView(view) {
+      if (view === currentView) return;
+      currentView = view;
+      const isKjelde = view === 'kjelde';
+      map.setLayoutProperty('kongevegen-line',         'visibility', isKjelde ? 'none'    : 'visible');
+      map.setLayoutProperty('kongevegen-reserveveg',   'visibility', isKjelde ? 'none'    : 'visible');
+      map.setLayoutProperty('kongevegen-kilde-solid',  'visibility', isKjelde ? 'visible' : 'none');
+      map.setLayoutProperty('kongevegen-kilde-dashed', 'visibility', isKjelde ? 'visible' : 'none');
+      document.getElementById('legend').innerHTML = isKjelde ? KILDE_LEGEND : VEGTYPE_LEGEND;
+      document.querySelectorAll('#btn-vegtype, #btn-kjelde').forEach(b => b.classList.remove('active'));
+      document.getElementById('btn-' + view).classList.add('active');
     }
   </script>
   <script data-goatcounter="https://kongeveg.goatcounter.com/count"
