@@ -8,6 +8,9 @@
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
   <script src="data/kongevegen.js"></script>
+  <script src="data/kongevegen_punkt.js"></script>
+  <script src="data/kongevegen_stadnamn.js"></script>
+  <script src="data/kongevegen_bilde.js"></script>
 </head>
 <body>
 
@@ -15,18 +18,39 @@
     <div class="header-text">
       <h1>Kartlegging av Kongevegen</h1>
     </div>
-    <div class="layer-toggle">
-      <button class="layer-btn active" id="btn-topo" onclick="setBasemap('topo')">Topo</button>
-      <button class="layer-btn" id="btn-flyfoto" onclick="setBasemap('flyfoto')">Flyfoto</button>
+    <div class="header-group">
+      <span class="header-label">Basekart</span>
+      <div class="layer-toggle">
+        <button class="layer-btn active" id="btn-topo" onclick="setBasemap('topo')">Topo</button>
+        <button class="layer-btn" id="btn-flyfoto" onclick="setBasemap('flyfoto')">Flyfoto</button>
+      </div>
     </div>
-    <div class="layer-toggle">
-      <button class="layer-btn active" id="btn-vegtype" onclick="setView('vegtype')">Vegtype</button>
-      <button class="layer-btn" id="btn-kjelde" onclick="setView('kjelde')">Kjelde</button>
+    <div class="header-group">
+      <span class="header-label">Visning</span>
+      <div class="layer-toggle">
+        <button class="layer-btn active" id="btn-vegtype" onclick="setView('vegtype')">Vegtype</button>
+        <button class="layer-btn" id="btn-kjelde" onclick="setView('kjelde')">Kjelde</button>
+      </div>
+    </div>
+    <div class="header-group">
+      <span class="header-label">Lag</span>
+      <div class="layer-toggle">
+        <button class="layer-btn" id="btn-punkt" onclick="toggleLayer('punkt')">Objekt</button>
+        <button class="layer-btn" id="btn-stadnamn" onclick="toggleLayer('stadnamn')">Stadnamn</button>
+        <button class="layer-btn" id="btn-bilde" onclick="toggleLayer('bilde')">Bilete</button>
+      </div>
     </div>
   </header>
 
   <div id="map">
-    <div id="legend"></div>
+    <div id="legend-wrap">
+      <div id="legend-lag">
+        <div class="legend-item"><span class="legend-dot" style="background:#E69F00;"></span><span class="legend-label">Objekt</span></div>
+        <div class="legend-item"><span class="legend-dot" style="background:#ffffff;border:1.5px solid #555;"></span><span class="legend-label">Stadnamn</span></div>
+        <div class="legend-item"><span class="legend-dot" style="background:#56B4E9;"></span><span class="legend-label">Bilete</span></div>
+      </div>
+      <div id="legend"></div>
+    </div>
   </div>
 
   <script>
@@ -36,7 +60,7 @@
       ['kartlagt i terreng', 'Strava'],                               '#44AA99',
       'lidar',                                                         '#88CCEE',
       ['flyfoto', 'bilde'],                                           '#DDCC77',
-      ['utskiftningskart', 'Målebrev',
+      ['utskiftningskart', 'Målebrev', 'Historiske kart',
        'Captain J.H. Reichborn', 'Kulturmiljøplanen 2022-2032'],     '#117733',
       ['Skriftleg kilde', 'ut.no'],                                   '#AA4499',
       '#999999'
@@ -79,6 +103,7 @@
       container: 'map',
       style: {
         version: 8,
+        glyphs: 'https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf',
         sources: {
           basemap: {
             type: 'raster',
@@ -102,6 +127,7 @@
     map.addControl(new maplibregl.ScaleControl({ maxWidth: 120, unit: 'metric' }), 'bottom-left');
 
     map.on('load', () => {
+      // ── Hovudveg ──────────────────────────────────────────
       map.addSource('kongevegen', {
         type: 'geojson',
         data: KONGEVEGEN,
@@ -118,7 +144,6 @@
         paint: { 'line-color': '#000000', 'line-width': 7, 'line-opacity': 0.25, 'line-blur': 3 }
       });
 
-      // ── Vegtype-lag ───────────────────────────────────────
       map.addLayer({
         id: 'kongevegen-line',
         type: 'line',
@@ -137,7 +162,6 @@
         paint: { 'line-color': '#1060e0', 'line-width': lineWidth, 'line-opacity': 0.9 }
       });
 
-      // ── Kjelde-lag ────────────────────────────────────────
       map.addLayer({
         id: 'kongevegen-kilde-solid',
         type: 'line',
@@ -167,12 +191,113 @@
           'line-opacity': ['case', ['boolean', ['feature-state', 'hover'], false], 0.8, 0]
         }
       });
+
+      // ── Punkt-objekt ──────────────────────────────────────
+      map.addSource('kongevegen-punkt', { type: 'geojson', data: KONGEVEGEN_PUNKT });
+      map.addLayer({
+        id: 'lag-punkt',
+        type: 'circle',
+        source: 'kongevegen-punkt',
+        layout: { visibility: 'none' },
+        paint: {
+          'circle-color': '#E69F00',
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 8, 4, 12, 7, 16, 10],
+          'circle-stroke-width': 1.5,
+          'circle-stroke-color': '#1a1a1a'
+        }
+      });
+
+      // ── Stadnamn (dot) ────────────────────────────────────
+      map.addSource('kongevegen-stadnamn', { type: 'geojson', data: KONGEVEGEN_STADNAMN });
+      map.addLayer({
+        id: 'lag-stadnamn-dot',
+        type: 'circle',
+        source: 'kongevegen-stadnamn',
+        filter: ['has', 'navn'],
+        layout: { visibility: 'none' },
+        paint: {
+          'circle-color': '#ffffff',
+          'circle-radius': 3,
+          'circle-stroke-width': 1.5,
+          'circle-stroke-color': '#1a1a1a'
+        }
+      });
+
+      // ── Bilete ────────────────────────────────────────────
+      map.addSource('kongevegen-bilde', { type: 'geojson', data: KONGEVEGEN_BILDE });
+      map.addLayer({
+        id: 'lag-bilde',
+        type: 'circle',
+        source: 'kongevegen-bilde',
+        layout: { visibility: 'none' },
+        paint: {
+          'circle-color': '#56B4E9',
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 8, 5, 12, 8, 16, 11],
+          'circle-stroke-width': 1.5,
+          'circle-stroke-color': '#1a1a1a'
+        }
+      });
+
+      // ── Stadnamn (tekst — alltid øvst) ────────────────────
+      map.addLayer({
+        id: 'lag-stadnamn',
+        type: 'symbol',
+        source: 'kongevegen-stadnamn',
+        minzoom: 10,
+        filter: ['has', 'navn'],
+        layout: {
+          visibility: 'none',
+          'text-field': ['get', 'navn'],
+          'text-font': ['Open Sans Regular', 'Arial Unicode MS Regular'],
+          'text-size': 12,
+          'text-anchor': 'left',
+          'text-offset': [0.6, 0]
+        },
+        paint: {
+          'text-color': '#ffffff',
+          'text-halo-color': '#1a1a1a',
+          'text-halo-width': 2
+        }
+      });
     });
 
     // ── Popup ────────────────────────────────────────────────
     const popup = new maplibregl.Popup({ closeButton: true, closeOnClick: false, maxWidth: '280px' });
     let hoveredId = null;
 
+    function escHtml(s) {
+      return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    function formatVal(val, linkText) {
+      if (val === null || val === undefined) return null;
+      const str = String(val).trim();
+      if (!str || str === 'null') return null;
+      if (str === 'true') return 'Ja';
+      if (str === 'false') return null;
+      if (str.startsWith('http://') || str.startsWith('https://')) {
+        const text = linkText || 'Åpna ↗';
+        return `<a href="${escHtml(str)}" target="_blank" rel="noopener" class="popup-link">${text}</a>`;
+      }
+      return escHtml(str);
+    }
+
+    function buildPopupHtml(fields) {
+      const rows = fields
+        .map(f => {
+          const formatted = formatVal(f.value, f.linkText);
+          if (!formatted) return null;
+          return `<div class="popup-field">
+            <span class="popup-label">${f.label}</span>
+            <span class="popup-value">${formatted}</span>
+          </div>`;
+        })
+        .filter(Boolean)
+        .join('');
+      return `<div class="popup-row">${rows || '<span class="popup-value empty">Ingen attributtar registrert</span>'}</div>`;
+    }
+
+    // ── Linje-lag: hover og klikk ─────────────────────────────
     const LINE_LAYERS = ['kongevegen-line', 'kongevegen-reserveveg', 'kongevegen-kilde-solid', 'kongevegen-kilde-dashed'];
 
     LINE_LAYERS.forEach(layer => {
@@ -215,8 +340,66 @@
       });
     });
 
-    function escHtml(s) {
-      return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    // ── Punkt-objekt: hover og klikk ──────────────────────────
+    map.on('mouseenter', 'lag-punkt', () => { map.getCanvas().style.cursor = 'pointer'; });
+    map.on('mouseleave', 'lag-punkt', () => { map.getCanvas().style.cursor = ''; });
+    map.on('click', 'lag-punkt', (e) => {
+      const p = e.features[0].properties;
+      const måSjekkast = p.Må_sjekkast === true || p.Må_sjekkast === 'true';
+      popup.setLngLat(e.lngLat)
+        .setHTML(buildPopupHtml([
+          { label: 'Namn',        value: p.Navn },
+          { label: 'Type',        value: p.Type_objekt },
+          { label: 'Kommentar',   value: p.Kommentar },
+          { label: 'Kjelde',      value: p.Kilde },
+          { label: 'Kjelde 2',    value: p.Kilde2 },
+          { label: 'Merknad',     value: måSjekkast ? 'Må sjekkast' : null }
+        ]))
+        .addTo(map);
+    });
+
+    // ── Stadnamn: hover og klikk ──────────────────────────────
+    map.on('mouseenter', 'lag-stadnamn', () => { map.getCanvas().style.cursor = 'pointer'; });
+    map.on('mouseleave', 'lag-stadnamn', () => { map.getCanvas().style.cursor = ''; });
+    map.on('click', 'lag-stadnamn', (e) => {
+      const p = e.features[0].properties;
+      popup.setLngLat(e.lngLat)
+        .setHTML(buildPopupHtml([
+          { label: 'Namn',          value: p.navn },
+          { label: 'Kjelde',        value: p.Kilde,        linkText: 'Åpna kjelde ↗' },
+          { label: 'Kommentar',     value: p.Kommentar },
+          { label: 'Folketradisjon', value: p.Folketradisjon, linkText: 'Åpna kjelde ↗' }
+        ]))
+        .addTo(map);
+    });
+
+    // ── Bilete: hover og klikk ────────────────────────────────
+    map.on('mouseenter', 'lag-bilde', () => { map.getCanvas().style.cursor = 'pointer'; });
+    map.on('mouseleave', 'lag-bilde', () => { map.getCanvas().style.cursor = ''; });
+    map.on('click', 'lag-bilde', (e) => {
+      const p = e.features[0].properties;
+      popup.setLngLat(e.lngLat)
+        .setHTML(buildPopupHtml([
+          { label: 'Stadnamn',  value: p.Stadnamn },
+          { label: 'Datering',  value: p.datering },
+          { label: 'Bilete',    value: p.Kilde, linkText: 'Åpna bilete ↗' }
+        ]))
+        .addTo(map);
+    });
+
+    // ── Lag-toggle ────────────────────────────────────────────
+    const TOGGLE_LAYERS = {
+      'punkt':    ['lag-punkt'],
+      'stadnamn': ['lag-stadnamn-dot', 'lag-stadnamn'],
+      'bilde':    ['lag-bilde']
+    };
+
+    function toggleLayer(name) {
+      const ids = TOGGLE_LAYERS[name];
+      const current = map.getLayoutProperty(ids[0], 'visibility');
+      const next = current === 'visible' ? 'none' : 'visible';
+      ids.forEach(id => map.setLayoutProperty(id, 'visibility', next));
+      document.getElementById('btn-' + name).classList.toggle('active', next === 'visible');
     }
 
     // ── Basemap toggle ───────────────────────────────────────

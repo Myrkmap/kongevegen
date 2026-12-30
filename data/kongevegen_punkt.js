@@ -1,0 +1,1 @@
+const KONGEVEGEN_PUNKT = {"type": "FeatureCollection", "name": "kongevegen_punkt", "features": [{"type": "Feature", "properties": {"fid": 1, "Kilde": null, "Kommentar": "Må sjekkast", "Kilde2": null, "Må_sjekkast": true, "Type_objekt": "Bru", "Navn": "Bergsbroen"}, "geometry": {"type": "Point", "coordinates": [6.2475435, 60.6383509]}}]};

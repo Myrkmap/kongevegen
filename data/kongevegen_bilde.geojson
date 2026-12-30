@@ -1,0 +1,9 @@
+{
+"type": "FeatureCollection",
+"name": "kongevegen_bilde",
+"crs": { "type": "name", "properties": { "name": "urn:ogc:def:crs:EPSG::25832" } },
+"features": [
+{"type":"Feature","properties":{"fid":1,"Stadnamn":"Tunsdokki","Kilde":"https://marcus.uib.no/instance/photograph/ubb-kk-1318-0250.html","datering":"1869-1870"},"geometry":{"type":"Point","coordinates":[365907.310307273990475,6742322.153553698211908]}},
+{"type":"Feature","properties":{"fid":2,"Stadnamn":"Krokabokte","Kilde":"https://marcus.uib.no/instance/photograph/ubb-kk-1318-1835.html","datering":"1876"},"geometry":{"type":"Point","coordinates":[363256.638968902057968,6740375.663582081906497]}}
+]
+}

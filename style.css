@@ -42,9 +42,23 @@ header p {
   flex: 1;
 }
 
-.layer-toggle + .layer-toggle {
+.header-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-start;
+}
+
+.header-group + .header-group {
   padding-left: 12px;
   border-left: 1px solid #3a3530;
+}
+
+.header-label {
+  font-size: 0.6rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #6a6058;
 }
 
 .layer-toggle {
@@ -129,6 +143,15 @@ header p {
   font-style: italic;
 }
 
+.popup-link {
+  color: #88CCEE;
+  text-decoration: none;
+}
+
+.popup-link:hover {
+  text-decoration: underline;
+}
+
 .maplibregl-popup-close-button {
   color: #8a8078;
   font-size: 16px;
@@ -142,10 +165,17 @@ header p {
 }
 
 /* ── Legend ──────────────────────────────────────────────── */
-#legend {
+#legend-wrap {
   position: absolute;
   bottom: 36px;
   right: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  z-index: 5;
+}
+
+#legend, #legend-lag {
   background: #1e1b18;
   border: 1px solid #3a3530;
   border-radius: 6px;
@@ -153,7 +183,6 @@ header p {
   display: flex;
   flex-direction: column;
   gap: 7px;
-  z-index: 5;
   box-shadow: 0 2px 8px rgba(0,0,0,0.4);
 }
 
@@ -183,6 +212,14 @@ header p {
   font-size: 0.78rem;
   color: #c8c0b4;
   white-space: nowrap;
+}
+
+.legend-dot {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  flex-shrink: 0;
 }
 
 /* ── Attribution ─────────────────────────────────────────── */

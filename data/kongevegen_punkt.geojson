@@ -1,0 +1,8 @@
+{
+"type": "FeatureCollection",
+"name": "kongevegen_punkt",
+"crs": { "type": "name", "properties": { "name": "urn:ogc:def:crs:EPSG::25832" } },
+"features": [
+{"type":"Feature","properties":{"fid":1,"Kilde":null,"Kommentar":"Må sjekkast","Kilde2":null,"Må_sjekkast":true,"Type_objekt":"Bru","Navn":"Bergsbroen"},"geometry":{"type":"Point","coordinates":[349471.663820111425593,6725658.416082713752985]}}
+]
+}
