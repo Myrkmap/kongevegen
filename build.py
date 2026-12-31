@@ -44,6 +44,13 @@ def build_layer(layer_name, var_name, out_path):
     # Legg til fid-felt (trengst av MapLibre promoteId)
     gdf.insert(0, 'fid', range(1, len(gdf) + 1))
 
+    # Konverter float-kolumnar som berre har 0.0/1.0 til boolean
+    import pandas as pd
+    for col in gdf.select_dtypes(include='float').columns:
+        vals = gdf[col].dropna().unique()
+        if set(vals).issubset({0.0, 1.0}):
+            gdf[col] = gdf[col].apply(lambda v: bool(v) if pd.notna(v) else None)
+
     # Strip mellomrom frå tekstfelt
     for col in gdf.select_dtypes(include=['object', 'string']).columns:
         gdf[col] = gdf[col].apply(lambda v: v.strip() if isinstance(v, str) else v)
